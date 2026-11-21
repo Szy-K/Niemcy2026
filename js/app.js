@@ -5,7 +5,7 @@
   'use strict';
 
   var LS_KEY = 'n26.key.v1';
-  var LS_PREFS = 'n26.prefs.v1';
+  var LS_PREFS = 'n26.prefs.v2';
   var WALK_MAX_M = 2500; // powyżej tej odległości (trasa piesza) pokazujemy czas dojazdu autem
 
   var CATS = {
@@ -31,7 +31,7 @@
   var S = {
     data: null, cityId: null, city: null, places: [], byId: {},
     map: null, layer: null, trailLayer: null, meLayer: null, markers: {}, hotelMarker: null,
-    showHotel: true, pref: 'me', me: null, meMarker: null, meCircle: null, geoWatch: null, geoDenied: false,
+    pref: 'me', me: null, meMarker: null, meCircle: null, geoWatch: null, geoDenied: false,
     pendingLocate: false, order: [], filters: null, panelSnapshot: '', skipFit: false, listTouched: false,
     lastDistUpdate: 0, distTimer: null
   };
@@ -102,12 +102,11 @@
   function loadPrefs() {
     try {
       var p = JSON.parse(localStorage.getItem(LS_PREFS) || '{}');
-      if (typeof p.showHotel === 'boolean') S.showHotel = p.showHotel;
       if (p.pref === 'me' || p.pref === 'base') S.pref = p.pref;
     } catch (e) { /* brak dostępu do localStorage */ }
   }
   function savePrefs() {
-    try { localStorage.setItem(LS_PREFS, JSON.stringify({ showHotel: S.showHotel, pref: S.pref })); } catch (e) { /* ignore */ }
+    try { localStorage.setItem(LS_PREFS, JSON.stringify({ pref: S.pref })); } catch (e) { /* ignore */ }
   }
 
   /* ---------------- szyfrowanie ---------------- */
@@ -294,8 +293,7 @@
         var d = L.DomUtil.create('div', 'leaflet-bar tool-ctl');
         d.innerHTML =
           '<a href="#" role="button" data-c="locate" title="Pokaż moją lokalizację" aria-label="Pokaż moją lokalizację">' + ico('crosshairs-gps') + '</a>' +
-          '<a href="#" role="button" data-c="fit" title="Pokaż wszystkie miejsca" aria-label="Pokaż wszystkie miejsca">' + ico('fit-to-screen') + '</a>' +
-          '<a href="#" role="button" data-c="hotel" title="Pokaż / ukryj bazę (nocleg)" aria-label="Pokaż lub ukryj bazę">' + ico('home') + '</a>';
+          '<a href="#" role="button" data-c="fit" title="Pokaż wszystkie miejsca" aria-label="Pokaż wszystkie miejsca">' + ico('fit-to-screen') + '</a>';
         L.DomEvent.disableClickPropagation(d);
         L.DomEvent.disableScrollPropagation(d);
         d.addEventListener('click', function (e) {
@@ -374,8 +372,7 @@
       zIndexOffset: 1000, title: 'Baza: ' + h.name, alt: 'Baza: ' + h.name
     });
     S.hotelMarker.bindPopup(function () { return hotelPopupHtml(); }, { maxWidth: 290, minWidth: 230 });
-    if (S.showHotel) S.hotelMarker.addTo(S.map);
-    updateHotelBtn();
+    S.hotelMarker.addTo(S.map);
   }
 
   function travelText(p) {
@@ -428,26 +425,13 @@
       else { S.pendingLocate = true; startGeo(true); toast('Ustalam Twoją lokalizację…'); }
     } else if (name === 'fit') {
       fitAll();
-    } else if (name === 'hotel') {
-      S.showHotel = !S.showHotel;
-      if (S.showHotel) S.hotelMarker.addTo(S.map); else S.hotelMarker.remove();
-      updateHotelBtn();
-      savePrefs();
-      toast(S.showHotel ? 'Baza widoczna na mapie' : 'Baza ukryta na mapie', 1600);
     }
-  }
-  function updateHotelBtn() {
-    var b = toolBtn('hotel');
-    if (!b) return;
-    b.classList.toggle('on', S.showHotel);
-    b.classList.toggle('off', !S.showHotel);
-    b.title = S.showHotel ? 'Ukryj bazę (nocleg)' : 'Pokaż bazę (nocleg)';
   }
 
   function visiblePoints() {
     var pts = S.places.filter(function (p) { return S.layer.hasLayer(S.markers[p.id]); })
       .map(function (p) { return [p.lat, p.lng]; });
-    if (S.showHotel) pts.push([S.city.hotel.lat, S.city.hotel.lng]);
+    pts.push([S.city.hotel.lat, S.city.hotel.lng]);
     return pts;
   }
   function fitAll() {
@@ -670,7 +654,7 @@
     items.push('<div class="lg-item"><span class="lg-me"></span><span>Twoja lokalizacja</span></div>');
     if (S.places.some(function (p) { return p.maklowicz; })) items.push('<div class="lg-item"><span class="lg-star">' + ico('star') + '</span><span>Makłowicz polecał w filmie</span></div>');
     if (S.places.some(function (p) { return p.trail; })) items.push('<div class="lg-item"><span class="lg-trail"></span><span>Trasa spaceru</span></div>');
-    items.push('<div class="lg-note">Przyciski na mapie: ' + ico('crosshairs-gps') + ' moja lokalizacja, ' + ico('fit-to-screen') + ' pokaż wszystko (także wycieczki za miasto), ' + ico('home') + ' pokaż/ukryj bazę.</div>');
+    items.push('<div class="lg-note">Przyciski na mapie: ' + ico('crosshairs-gps') + ' moja lokalizacja, ' + ico('fit-to-screen') + ' pokaż wszystko (także wycieczki za miasto).</div>');
     $('#legendBody').innerHTML = items.join('');
   }
 
@@ -715,7 +699,9 @@
       $('[data-d]', row).textContent = fmtDist(p._d);
       $('[data-t]', row).innerHTML = mode === 'base' ? travelText(p) : 'od Ciebie';
     });
-    $$('.seg button').forEach(function (b) { b.classList.toggle('on', b.dataset.mode === mode); });
+    var tg = $('#distToggle');
+    tg.setAttribute('aria-checked', String(mode === 'me'));
+    $$('.tg-lbl').forEach(function (l) { l.classList.toggle('on', l.dataset.mode === mode); });
     markStale();
   }
   function resort(silent) {
@@ -880,10 +866,8 @@
     $('#toListBtn').addEventListener('click', function () { $('#places').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
     $('#toMapBtn').innerHTML = ico('arrow-up') + ' Mapa';
     $('#toMapBtn').addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
-    var seg = $$('.seg button');
-    seg[0].innerHTML = ico('home') + ' bazy';
-    seg[1].innerHTML = ico('crosshairs-gps') + ' mnie';
-    seg.forEach(function (b) { b.addEventListener('click', function () { setPref(b.dataset.mode); }); });
+    $('#distToggle').addEventListener('click', function () { setPref(effMode() === 'me' ? 'base' : 'me'); });
+    $$('.tg-lbl').forEach(function (l) { l.addEventListener('click', function () { setPref(l.dataset.mode); }); });
     $('#resortBtn').innerHTML = ico('sort');
     $('#resortBtn').addEventListener('click', function () { resort(false); });
     $('#filterNote').addEventListener('click', function (e) {

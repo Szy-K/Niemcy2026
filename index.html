@@ -9,10 +9,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Niemcy 2026">
 <title>Niemcy 2026 – planer</title>
-<link rel="icon" href="favicon.svg?v=94ed3301e2" type="image/svg+xml">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=94ed3301e2">
+<link rel="icon" href="favicon.svg?v=5f76cbf472" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=5f76cbf472">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-<link rel="stylesheet" href="css/app.css?v=94ed3301e2">
+<link rel="stylesheet" href="css/app.css?v=5f76cbf472">
 </head>
 <body>
 
@@ -71,10 +71,9 @@
       </div>
       <div class="ph-row ph-row2">
         <span class="ph-lbl">Odległość od:</span>
-        <div class="seg" role="group" aria-label="Odległość od">
-          <button type="button" data-mode="base" class="on"></button>
-          <button type="button" data-mode="me"></button>
-        </div>
+        <span class="tg-lbl" data-mode="base">bazy</span>
+        <button id="distToggle" type="button" class="tg" role="switch" aria-checked="true" aria-label="Odległość od mojej lokalizacji"><span class="tg-knob"></span></button>
+        <span class="tg-lbl" data-mode="me">mnie</span>
         <button id="resortBtn" type="button" class="icon-btn resort" title="Sortuj ponownie wg odległości" aria-label="Sortuj ponownie wg odległości"></button>
       </div>
       <div id="filterNote" class="filter-note" hidden></div>
@@ -96,8 +95,8 @@
 <noscript><p style="padding:2em;text-align:center">Ta strona wymaga włączonej obsługi JavaScript.</p></noscript>
 
 <script src="vendor/leaflet/leaflet.js"></script>
-<script src="js/icons.js?v=94ed3301e2"></script>
-<script src="data.js?v=94ed3301e2"></script>
-<script src="js/app.js?v=94ed3301e2"></script>
+<script src="js/icons.js?v=5f76cbf472"></script>
+<script src="data.js?v=5f76cbf472"></script>
+<script src="js/app.js?v=5f76cbf472"></script>
 </body>
 </html>
